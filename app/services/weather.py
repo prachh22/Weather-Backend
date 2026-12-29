@@ -21,7 +21,12 @@ def _safe_get(arr: list | None, index: int):
     return arr[index]
 
 
-def _map_forecast(data: dict, filter_date: str | None = None) -> ForecastResponse:
+def _map_forecast(
+    data: dict,
+    filter_date: str | None = None,
+    temperature_unit: str = "celsius",
+    wind_speed_unit: str = "kmh",
+) -> ForecastResponse:
     cur = data.get("current") or {}
     current = CurrentConditions(
         temperature=cur.get("temperature_2m"),
@@ -57,14 +62,17 @@ def _map_forecast(data: dict, filter_date: str | None = None) -> ForecastRespons
     hourly_is_day: list | None = hourly_raw.get("is_day")
     hourly = []
     for i in range(len(hourly_times)):
-        if filter_date is not None and not hourly_times[i].startswith(filter_date):
-            continue
+        t = hourly_times[i]
+        if filter_date is not None:
+            # None time cannot belong to any day — skip to avoid mixing
+            if t is None or not t.startswith(filter_date):
+                continue
         h_is_day = bool(_safe_get(hourly_is_day, i) or 0)
         h_code = _safe_get(hourly_raw.get("weather_code"), i)
         h_label, h_icon, _ = get_wmo_mapping(h_code, is_day=h_is_day)
         h_alt = "Weather data unavailable" if h_code is None else h_label
         hourly.append(HourlyForecastItem(
-            time=hourly_times[i],
+            time=t,
             temperature=_safe_get(hourly_raw.get("temperature_2m"), i),
             weather_code=h_code,
             weather_label=h_label,
@@ -76,7 +84,12 @@ def _map_forecast(data: dict, filter_date: str | None = None) -> ForecastRespons
             is_day=h_is_day,
         ))
 
-    return ForecastResponse(current=current, daily=daily, hourly=hourly)
+    return ForecastResponse(
+        current=current,
+        daily=daily,
+        hourly=hourly,
+        units=UnitsMetadata(temperature_unit=temperature_unit, wind_speed_unit=wind_speed_unit),
+    )
 
 
 async def fetch_forecast(
@@ -113,4 +126,9 @@ async def fetch_forecast(
     except httpx.HTTPStatusError as exc:
         raise UpstreamServerError(status_code=exc.response.status_code) from exc
 
-    return _map_forecast(response.json(), filter_date=filter_date)
+    return _map_forecast(
+        response.json(),
+        filter_date=filter_date,
+        temperature_unit=temperature_unit,
+        wind_speed_unit=wind_speed_unit,
+    )

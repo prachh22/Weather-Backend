@@ -38,7 +38,7 @@ class DailyForecastItem(BaseModel):
 
 
 class HourlyForecastItem(BaseModel):
-    time: str
+    time: str | None
     temperature: float | None
     weather_code: int | None
     weather_label: str

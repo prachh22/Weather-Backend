@@ -19,7 +19,7 @@ def set_app_http_client():
 
 
 def _make_forecast_response():
-    from app.schemas.weather import CurrentConditions, ForecastResponse
+    from app.schemas.weather import CurrentConditions, ForecastResponse, UnitsMetadata
 
     return ForecastResponse(
         current=CurrentConditions(
@@ -34,6 +34,7 @@ def _make_forecast_response():
         ),
         daily=[],
         hourly=[],
+        units=UnitsMetadata(temperature_unit="celsius", wind_speed_unit="kmh"),
     )
 
 

@@ -37,11 +37,20 @@ async def get_forecast(
     latitude: float,
     longitude: float,
     timezone: str = "auto",
-    temperature_unit: Literal["celsius", "fahrenheit"] = "celsius",
-    wind_speed_unit: Literal["kmh", "mph"] = "kmh",
+    preset: Literal["metric", "imperial"] | None = None,
+    temperature_unit: Literal["celsius", "fahrenheit"] | None = None,
+    wind_speed_unit: Literal["kmh", "mph"] | None = None,
     forecast_days: int = 7,
     date: str | None = None,
 ) -> ForecastResponse:
+    # Preset provides defaults; explicit individual params override.
+    if preset == "imperial":
+        resolved_temp = temperature_unit or "fahrenheit"
+        resolved_wind = wind_speed_unit or "mph"
+    else:
+        resolved_temp = temperature_unit or "celsius"
+        resolved_wind = wind_speed_unit or "kmh"
+
     try:
         return await run_with_disconnect_guard(
             request,
@@ -51,8 +60,8 @@ async def get_forecast(
                 latitude=latitude,
                 longitude=longitude,
                 timezone=timezone,
-                temperature_unit=temperature_unit,
-                wind_speed_unit=wind_speed_unit,
+                temperature_unit=resolved_temp,
+                wind_speed_unit=resolved_wind,
                 forecast_days=forecast_days,
                 filter_date=date,
             ),
